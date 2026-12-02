@@ -1,0 +1,63 @@
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "titleColor": "#000000", "edgeLabelBackground": "#ffffff", "fontFamily": "Helvetica, Arial, sans-serif", "fontSize": "16px"}, "flowchart": {"curve": "step", "htmlLabels": false, "padding": 14, "nodeSpacing": 32, "rankSpacing": 52, "wrappingWidth": 560, "useMaxWidth": false}}}%%
+flowchart TB
+    person["Person or external tool"]
+    sup["Train supervisor, Member 3, starts each train"]
+
+    subgraph tr ["Train process, one per train, TR01 to TR04"]
+        direction LR
+        disc["Discovery client, Member 3"]
+        tc["Train client, Member 2, plain TCP or TLS"]
+        hs["Heartbeat sender, Member 3, on the open connection"]
+    end
+
+    subgraph cc ["Control Center, one Java process"]
+        direction TB
+
+        subgraph listen ["Servers the trains talk to"]
+            direction LR
+            udp["Discovery responder, Member 3, UDP 5001"]
+            nio["NIO train server, Member 1, plain TCP 5000"]
+            tls["TLS train server, Member 4, port 5443"]
+        end
+
+        subgraph side ["Operator, records, and liveness"]
+            direction LR
+            adm["Admin client in the window"]
+            rmi["RMI admin, Member 5, ports 1099 and 1100"]
+            http["HTTP resources, Member 4, port 8080"]
+            scheme["smartrail server, Member 5, TCP 5100"]
+            hb["Heartbeat monitor, Member 3, no extra port"]
+        end
+
+        subgraph core ["Shared state"]
+            direction LR
+            cfg["Settings and event log"]
+            router["Message router, train messages and heartbeats"]
+            rail["Railway service, who holds each section"]
+        end
+
+        mc["Alert publisher, Member 3, multicast 230.0.0.1:5002"]
+    end
+
+    sub["Alert subscriber, Member 3, on each train"]
+
+    sup -.-> tc
+    disc --> udp
+    tc --> nio
+    tc --> tls
+    hs --> router
+    person --> http
+    person --> scheme
+    adm --> rmi
+    adm --> http
+
+    nio --> router
+    tls --> router
+    router --> rail
+    cfg --> rail
+    hb --> rail
+    rmi --> rail
+    http --> rail
+    scheme --> rail
+    rail --> mc
+    mc --> sub

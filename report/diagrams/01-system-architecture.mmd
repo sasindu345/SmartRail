@@ -1,0 +1,35 @@
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "fontFamily": "Helvetica, Arial, sans-serif", "fontSize": "16px"}, "flowchart": {"curve": "step", "htmlLabels": false, "padding": 20, "nodeSpacing": 40, "rankSpacing": 70, "wrappingWidth": 280, "useMaxWidth": false}}}%%
+flowchart TB
+    trains["Train client processes"]
+    readers["Administration and resource clients"]
+
+    subgraph cc ["Control Center process"]
+        direction TB
+        nio["NIO server, TCP 5000"]
+        tls["TLS server, TCP 5443"]
+        udp["UDP discovery, port 5001"]
+        rmi["RMI admin, 1099 and 1100"]
+        http["HTTP resources, port 8080"]
+        scheme["smartrail://, TCP 5100"]
+        control["Train control"]
+        access["Administration and resources"]
+        coord["Coordination"]
+        mcast["Alert publisher, UDP 230.0.0.1:5002"]
+        subs["Alert subscribers"]
+    end
+
+    trains --> nio
+    trains --> tls
+    trains --> udp
+    readers --> rmi
+    readers --> http
+    readers --> scheme
+    nio --> control
+    tls --> control
+    rmi --> access
+    http --> access
+    scheme --> access
+    control --> coord
+    access --> coord
+    coord --> mcast
+    mcast --> subs

@@ -17,21 +17,120 @@ the network.
 | 4 | Security & resources | **TLS** `SSLContext`, `SSLServerSocket`, certificates; **URL/URLConnection** + HTTP | `tls`, `urlconnection` |
 | 5 | Remote admin & handlers | **RMI**; custom **protocol handler** `smartrail://`; **content handlers** | `rmi`, `protocolhandler`, `contenthandler` |
 
-## Architecture in one picture
+## Architecture
 
+One Control Center process hosts the server. Each train is its own process. Ports below are the defaults in `config/smartrail.properties`.
+
+```mermaid
+flowchart TB
+    trains["Train client processes"]
+    readers["Administration and resource clients"]
+
+    subgraph cc ["Control Center process"]
+        direction TB
+        nio["NIO server, TCP 5000"]
+        tls["TLS server, TCP 5443"]
+        udp["UDP discovery, port 5001"]
+        rmi["RMI admin, 1099 and 1100"]
+        http["HTTP resources, port 8080"]
+        scheme["smartrail://, TCP 5100"]
+        control["Train control"]
+        access["Administration and resources"]
+        coord["Coordination"]
+        mcast["Alert publisher, UDP 230.0.0.1:5002"]
+        subs["Alert subscribers"]
+    end
+
+    trains --> nio
+    trains --> tls
+    trains --> udp
+    readers --> rmi
+    readers --> http
+    readers --> scheme
+    nio --> control
+    tls --> control
+    rmi --> access
+    http --> access
+    scheme --> access
+    control --> coord
+    access --> coord
+    coord --> mcast
+    mcast --> subs
 ```
- Train client (M2)  --plain TCP-->  :5000  NioTrainServer (M1, Selector) --+
- Train client (M2)  --TLS------->   :5443  TlsTrainServer (M4)          --+--> TrainMessageRouter (M1)
-        ^   |                                                                    |
-        |   +--UDP DISCOVER--> :5001 DiscoveryResponder (M3)                      v
-        +------multicast 230.0.0.1:5002 <-- MulticastAlertPublisher (M3) <-- RailwayServiceImpl (M1)
-                                                 HeartbeatMonitor (M3) -------->  ^   ^   ^
- Controller dashboard --URLConnection--> :8080/api  ResourceHttpServer (M4) -----+   |   |
-                      --smartrail://---> :5100      SmartRailResourceServer (M5) ----+   |
-                      --RMI-----------> :1099/1100  RmiAdminServer (M5) ------------------+
+
+The same system, with the member who owns each part:
+
+```mermaid
+flowchart TB
+    person["Person or external tool"]
+    sup["Train supervisor, Member 3, starts each train"]
+
+    subgraph tr ["Train process, one per train, TR01 to TR04"]
+        direction LR
+        disc["Discovery client, Member 3"]
+        tc["Train client, Member 2, plain TCP or TLS"]
+        hs["Heartbeat sender, Member 3, on the open connection"]
+    end
+
+    subgraph cc ["Control Center, one Java process"]
+        direction TB
+        subgraph listen ["Servers the trains talk to"]
+            direction LR
+            udp["Discovery responder, Member 3, UDP 5001"]
+            nio["NIO train server, Member 1, plain TCP 5000"]
+            tls["TLS train server, Member 4, port 5443"]
+        end
+        subgraph side ["Operator, records, and liveness"]
+            direction LR
+            adm["Admin client in the window"]
+            rmi["RMI admin, Member 5, ports 1099 and 1100"]
+            http["HTTP resources, Member 4, port 8080"]
+            scheme["smartrail server, Member 5, TCP 5100"]
+            hb["Heartbeat monitor, Member 3, no extra port"]
+        end
+        subgraph core ["Shared state"]
+            direction LR
+            cfg["Settings and event log"]
+            router["Message router, train messages and heartbeats"]
+            rail["Railway service, who holds each section"]
+        end
+        mc["Alert publisher, Member 3, multicast 230.0.0.1:5002"]
+    end
+
+    sub["Alert subscriber, Member 3, on each train"]
+
+    sup -.-> tc
+    disc --> udp
+    tc --> nio
+    tc --> tls
+    hs --> router
+    person --> http
+    person --> scheme
+    adm --> rmi
+    adm --> http
+    nio --> router
+    tls --> router
+    router --> rail
+    cfg --> rail
+    hb --> rail
+    rmi --> rail
+    http --> rail
+    scheme --> rail
+    rail --> mc
+    mc --> sub
 ```
-All ports above are defaults from `config/smartrail.properties` — nothing is hard-coded.
-Details: [docs/architecture.md](docs/architecture.md).
+
+Sources: [report/diagrams/01-system-architecture.mmd](report/diagrams/01-system-architecture.mmd), [report/diagrams/02-overall-system-architecture.mmd](report/diagrams/02-overall-system-architecture.mmd). More detail: [docs/architecture.md](docs/architecture.md).
+
+## The running window
+
+Overview after the server has started. TR01 is connected on the plain session and is waiting at Colombo Fort.
+
+![Control Center overview with the server running and TR01 waiting at Colombo Fort](report/figures/02-overview.png)
+
+Network screen after Discover server. The reply names the computer and the two session ports, and the table lists each service that started.
+
+![Network screen showing the UDP discovery reply and the service table](report/figures/03-network-discovery.png)
 
 ## Quick start
 

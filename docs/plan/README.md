@@ -3,6 +3,8 @@
 Five members work **in parallel** from the same baseline. Every member owns separate packages, codes against the
 frozen interfaces in `common/service`, and tests in isolation with `testsupport` fakes until integration.
 
+The running window and the architecture diagrams are in the [project README](../../README.md).
+
 | Member | Plan & checklist | Concepts |
 |---|---|---|
 | 1 | [member-1-nio-server.md](member-1-nio-server.md) | Java NIO server, TCP framing, coordination |
