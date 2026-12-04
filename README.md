@@ -147,7 +147,18 @@ mvn verify
 
 ## How to run the project
 
-### Option 1 — Control Center (recommended single demo window)
+### Click to run
+
+Install **JDK 21** and **Maven 3.9**, clone the project, then:
+
+- **Mac:** double-click `SmartRail.app`
+- **Windows:** double-click `SmartRail.bat`
+
+The first click creates a private `.env` password file, creates the development certificates, compiles the project, and opens the Control Center. That first launch needs an internet connection and can take a few minutes. Later clicks open the window. `.env` and `certs/` stay on that computer.
+
+If macOS says the app cannot be opened, right-click `SmartRail.app` and choose **Open**.
+
+### Option 1 — Control Center from a terminal
 
 The Control Center hosts the central server services in-process and launches each train as a **real separate JVM process**, streaming each train's console output into the UI. Everything during a demo is driven by button clicks.
 
@@ -250,7 +261,9 @@ Full configuration reference: [docs/configuration.md](docs/configuration.md).
 
 ```
 config/                 smartrail.properties (ports, hosts, timeouts) · railway-data.properties (model)
-scripts/                run.sh · generate-dev-certs.sh (M4)
+SmartRail.app/          Mac double-click launcher
+SmartRail.bat           Windows double-click launcher
+scripts/                run.sh · generate-dev-certs.sh (M4) · start-control-center.ps1
 certs/                  locally generated keystores (git-ignored)
 docs/                   architecture · protocol · configuration · ownership · git-workflow · test-plan · demo-script
 docs/plan/              implementation plan: phases + per-member checklists

@@ -1,0 +1,5 @@
+SmartRail.app/Contents/MacOS/SmartRail binary
+SmartRail.app/Contents/Resources/AppIcon.icns binary
+SmartRail.app/Contents/Resources/launch.sh text eol=lf
+SmartRail.bat text eol=crlf
+scripts/start-control-center.ps1 text eol=crlf

@@ -21,9 +21,13 @@ certs/*.jks
 certs/*.cer
 certs/*.pem
 
-# Local overrides
+# Local overrides and secrets. .env holds the TLS passwords and is never committed.
 config/*.local.properties
+.env
 *.log
+
+# The Mac app's ad-hoc signature is created on the machine that built it.
+SmartRail.app/Contents/_CodeSignature/
 
 # Claude Code personal settings
 .claude/settings.local.json
