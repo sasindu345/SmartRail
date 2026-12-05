@@ -1,0 +1,48 @@
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ffffff", "primaryTextColor": "#000000", "primaryBorderColor": "#000000", "lineColor": "#000000", "secondaryColor": "#ffffff", "tertiaryColor": "#ffffff", "clusterBkg": "#ffffff", "clusterBorder": "#000000", "titleColor": "#000000", "edgeLabelBackground": "#ffffff", "fontFamily": "Helvetica, Arial, sans-serif", "fontSize": "16px"}, "flowchart": {"curve": "step", "htmlLabels": false, "padding": 14, "nodeSpacing": 28, "rankSpacing": 40, "wrappingWidth": 280, "useMaxWidth": false}}}%%
+flowchart LR
+    subgraph train ["Train client JVM, TrainClientApp, TR01 to TR04"]
+        direction TB
+        hs["HeartbeatSender, Member 3, every 3 s"]
+        tc["TrainClient, Member 2, PlainSocketFactory or TlsSocketFactory"]
+        disc["DiscoveryClient, Member 3"]
+        sub["MulticastAlertSubscriber, Member 3"]
+    end
+
+    subgraph cc ["Control Center, one JVM, ControlCenterApp"]
+        direction TB
+        sup["TrainProcessSupervisor, Member 3"]
+        cfg["NetworkConfig, RailwayData, EventLog"]
+        window["ControlCenterWindow, Swing and FlatLaf"]
+        nio["NioTrainServer, Member 1, TCP 5000, Selector"]
+        tls["TlsTrainServer, Member 4, TLS 5443"]
+        router["TrainMessageRouter, MessageHandler"]
+        hb["HeartbeatMonitor, Member 3, 10 s timer"]
+        rail["RailwayServiceImpl, state and reservations"]
+        udp["DiscoveryResponder, Member 3, UDP 5001"]
+        mc["MulticastAlertPublisher, Member 3, 230.0.0.1:5002"]
+        rmi["RmiAdminServer, Member 5, 1099 and 1100"]
+        http["ResourceHttpServer, Member 4, HTTP 8080"]
+        scheme["SmartRailResourceServer, Member 5, TCP 5100"]
+        admin["RmiAdminClient and ResourceClient"]
+        httpClient["HTTP / URL client"]
+        schemeClient["smartrail:// client"]
+    end
+
+    sup -.-> train
+    window --> admin
+    cfg --> router
+    router --> rail
+    tc -->|"plain TCP 5000"| nio
+    tc -->|"TLS 5443"| tls
+    nio --> router
+    tls --> router
+    hs -.->|"HEARTBEAT on the open session"| tc
+    router -->|"recordHeartbeat()"| hb
+    hb -->|"markInactive()"| rail
+    disc -->|"UDP 5001"| udp
+    mc -->|"multicast"| sub
+    rail -->|"emergency alerts"| mc
+    admin -->|"RMI"| rmi
+    admin -->|"HttpURLConnection"| http
+    httpClient --> http
+    schemeClient --> scheme
