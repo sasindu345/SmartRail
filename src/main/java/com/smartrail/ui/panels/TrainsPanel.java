@@ -1,4 +1,4 @@
-package com.smartrail.ui.panels;
+   package com.smartrail.ui.panels;
 
 import com.smartrail.common.model.RouteInfo;
 import com.smartrail.common.model.StationInfo;
